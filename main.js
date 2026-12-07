@@ -170,6 +170,7 @@ function createSteps() {
             center: "..."
         });
     }
+
     steps.push({
         text: `Визначаємо діаметр графа: максимальний ексцентриситет = ${maxEccentricity}.\n` +
               `Визначаємо радіус графа: мінімальний ексцентриситет = ${minEccentricity === Infinity ? "немає" : minEccentricity}.`,
@@ -199,13 +200,46 @@ function createSteps() {
         });
     }
 
+    let tiersText = "...";
+    if(centerVertices.length > 0) {
+        let startCenter = centerVertices[0] - 1;
+        let levels = {};
+        for (let i = 0; i < n; i++) {
+            let dist = V[startCenter][i];
+            if(i === startCenter || dist > 0)
+            {
+                if(!levels[dist]) levels[dist] = [];
+                levels[dist].push(i + 1);
+            }
+            steps.push({
+                text: `Визначаємо яруси графа відносно центру (Вершина ${startCenter + 1}): Вершина ${i + 1} має відстань до центру ${dist}.`,
+                S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
+                activeEdge: -1, activeRow: i,
+                diameter: diameter || "...", 
+                radius: radius === Infinity ? "..." : radius, 
+                center: currentCenter,
+                tiers: tiersText
+            });
+        }
+        tiersText = Object.keys(levels).sort((a, b) => a - b).map(level => `Ярус ${level}: ${levels[level].join(", ")}`).join("; ");
+         steps.push({
+            text: `Готово! Яруси графа визначені.`,
+            S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
+            activeEdge: -1, activeRow: -1, 
+            diameter: diameter || "...", 
+            radius: radius === Infinity ? "..." : radius, 
+            center: currentCenter,
+            tiers: tiersText
+    });
+    }
     steps.push({
         text: `Готово! Метричні характеристики графа визначені`,
         S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
         activeEdge: -1, activeRow: -1, 
         diameter: diameter || "...", 
         radius: radius === Infinity ? "..." : radius, 
-        center: currentCenter
+        center: currentCenter,
+        tiers: tiersText
     });
 
 
@@ -221,7 +255,7 @@ function createSteps() {
             for (let next = 0; next < n; next++) {
                 if(S[current][next] === 1) {
                     if (next === start) {
-                        const isNormCycle = isDirected ? path.length >= 2 : path.length >= 3;
+                        const isNormCycle = isDirected ? path.length >= 2 : path.length >= 3 && path[1] < path[path.length - 1];
 
                         if (isNormCycle) {
                             const cycleText = [...path, start].map(i => i + 1).join(" → ");
@@ -233,6 +267,7 @@ function createSteps() {
                                 diameter: diameter || "...",
                                 radius: radius === Infinity ? "..." : radius,
                                 center: currentCenter,
+                                 tiers: tiersText,
                                 allCycles: [...allCycles]
                             });
                         }
@@ -246,6 +281,7 @@ function createSteps() {
                                 diameter: diameter || "...",
                                 radius: radius === Infinity ? "..." : radius,
                                 center: currentCenter,
+                                tiers: tiersText,
                                 allCycles: [...allCycles]
                             });
                         }
@@ -261,6 +297,7 @@ function createSteps() {
         diameter: diameter || "...",
         radius: radius === Infinity ? "..." : radius,
         center: currentCenter,
+        tiers: tiersText,
         allCycles: [...allCycles]
     });
 
@@ -318,6 +355,7 @@ function render() {
     document.getElementById("diameter").innerText = `Діаметр графа: ${state.diameter || "..."}`;
     document.getElementById("radius").innerText = `Радіус графа: ${state.radius || "..."}`;
     document.getElementById("center").innerText = `Центр графа: ${state.center || "..."}`;
+    document.getElementById("tiers").innerText = `Рівні відстаней від центру: ${state.tiers || "..."}`;
     document.getElementById("cycles").innerText = `Прості цикли: ${state.allCycles ? state.allCycles.join("; ") : " "}`;
 }
 
