@@ -201,28 +201,48 @@ function createSteps() {
     }
 
     let tiersText = "...";
-    if(centerVertices.length > 0) {
-        let startCenter = centerVertices[0] - 1;
+    if (centerVertices.length > 0) {
         let levels = {};
+        let centerIndices = centerVertices.map(v => v - 1);
+
         for (let i = 0; i < n; i++) {
-            let dist = V[startCenter][i];
-            if(i === startCenter || dist > 0)
-            {
-                if(!levels[dist]) levels[dist] = [];
-                levels[dist].push(i + 1);
+            let minDistToCenter = Infinity;
+            let isReachable = false;
+
+            if (centerIndices.includes(i)) {
+                minDistToCenter = 0;
+                isReachable = true;
+            } else {
+                for (let cIdx of centerIndices) {
+                    if (V[cIdx][i] > 0 && V[cIdx][i] < minDistToCenter) {
+                        minDistToCenter = V[cIdx][i];
+                        isReachable = true;
+                    }
+                }
             }
-            steps.push({
-                text: `Визначаємо яруси графа відносно центру (Вершина ${startCenter + 1}): Вершина ${i + 1} має відстань до центру ${dist}.`,
-                S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
-                activeEdge: -1, activeRow: i,
-                diameter: diameter || "...", 
-                radius: radius === Infinity ? "..." : radius, 
-                center: currentCenter,
-                tiers: tiersText
-            });
+
+            if (isReachable) {
+                if (!levels[minDistToCenter]) levels[minDistToCenter] = [];
+                levels[minDistToCenter].push(i + 1);
+
+                steps.push({
+                    text: `Визначаємо яруси графа відносно центру (${currentCenter}): Вершина ${i + 1} має мінімальну відстань до центру ${minDistToCenter} (Ярус ${minDistToCenter}).`,
+                    S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
+                    activeEdge: -1, activeRow: i,
+                    diameter: diameter || "...", 
+                    radius: radius === Infinity ? "..." : radius, 
+                    center: currentCenter,
+                    tiers: tiersText
+                });
+            }
         }
-        tiersText = Object.keys(levels).sort((a, b) => a - b).map(level => `Ярус ${level}: ${levels[level].join(", ")}`).join("; ");
-         steps.push({
+
+        tiersText = Object.keys(levels)
+            .sort((a, b) => a - b)
+            .map(level => `Ярус ${level}: ${levels[level].join(", ")}`)
+            .join("; ");
+
+        steps.push({
             text: `Готово! Яруси графа визначені.`,
             S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
             activeEdge: -1, activeRow: -1, 
@@ -230,17 +250,8 @@ function createSteps() {
             radius: radius === Infinity ? "..." : radius, 
             center: currentCenter,
             tiers: tiersText
-    });
+        });
     }
-    steps.push({
-        text: `Готово! Метричні характеристики графа визначені`,
-        S: copyMatrix(S), V: copyMatrix(V), D: copyMatrix(D),
-        activeEdge: -1, activeRow: -1, 
-        diameter: diameter || "...", 
-        radius: radius === Infinity ? "..." : radius, 
-        center: currentCenter,
-        tiers: tiersText
-    });
 
 
     //Пошук простого циклу
